@@ -1,0 +1,43 @@
+---
+description: 前端 Vue 单文件组件的块顺序:template、script、style
+globs: frontend/**/*.vue
+alwaysApply: false
+---
+
+# Vue 单文件组件块顺序
+
+`frontend` 下的 `.vue` 文件,块必须按这个顺序书写:
+
+1. `<template>`
+2. `<script setup lang="ts">`
+3. `<style scoped>`
+
+- 块与块之间空一行。
+- 没有样式或脚本时直接省略对应的块,其余顺序不变。
+- 新建组件和修改已有组件都遵守;改已有文件时如果顺序不对,顺手调整过来,内容保持不变。
+
+```vue
+<!-- ✅ GOOD -->
+<template>
+  <div class="box">{{ title }}</div>
+</template>
+
+<script setup lang="ts">
+defineProps<{ title: string }>()
+</script>
+
+<style scoped>
+.box {
+  padding: 8px;
+}
+</style>
+
+<!-- ❌ BAD:script 写在 template 前面 -->
+<script setup lang="ts">
+defineProps<{ title: string }>()
+</script>
+
+<template>
+  <div class="box">{{ title }}</div>
+</template>
+```
