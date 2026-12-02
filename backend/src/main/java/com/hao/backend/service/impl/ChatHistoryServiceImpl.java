@@ -57,7 +57,7 @@ public class ChatHistoryServiceImpl extends ServiceImpl<ChatHistoryMapper, ChatH
         if (hasMore) {
             rows.remove(rows.size() - 1);
         }
-        // 倒序结果的最后一条是本页最早的消息，作为下一页游标
+        // 取这次查询的最早的消息，作为下一页游标
         Long nextCursor = hasMore ? rows.get(rows.size() - 1).getId() : null;
         Collections.reverse(rows);
 
