@@ -10,7 +10,9 @@ import com.hao.backend.ai.model.MultiFileCodeResult;
 import com.hao.backend.common.BusinessException;
 import com.hao.backend.common.ResponseCode;
 import com.hao.backend.common.ThrowUtil;
+import com.hao.backend.model.enums.ChatMessageTypeEnum;
 import com.hao.backend.model.enums.CodeGenTypeEnum;
+import com.hao.backend.service.ChatHistoryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
@@ -23,6 +25,7 @@ import reactor.core.publisher.Flux;
 @Slf4j 
 public class AICodeGenFacade {
     private final AICodeGenService aiCodeGenService;
+    private final ChatHistoryService chatHistoryService;
     
     /**
      * 统一入口：根据类型生成并保存代码
@@ -77,8 +80,10 @@ public class AICodeGenFacade {
             return aiCodeGenService.generateHtmlCodeStream(userMessage)
                 .doOnNext(builder::append)
                 .doOnComplete(()->{
-                    HtmlCodeResult result = CodeParser.parseHtmlCode(builder.toString());
+                    String responseJson = builder.toString();
+                    HtmlCodeResult result = CodeParser.parseHtmlCode(responseJson);
                     CodeFileSaver.saveHtmlCodeResult(result, appId);
+                    saveChatTurn(appId, userMessage, responseJson);
                 })
                 .doOnError(e -> log.error("流式生成html代码失败",e))
                 .onErrorMap(e -> new BusinessException(ResponseCode.SYSTEM_ERROR, "流式生成html代码失败"));
@@ -91,11 +96,21 @@ public class AICodeGenFacade {
             return aiCodeGenService.generateMultiFileCodeStream(userMessage)
                 .doOnNext(builder::append)
                 .doOnComplete(()->{
-                    MultiFileCodeResult result = CodeParser.parseMultiFileCode(builder.toString());
+                    String responseJson = builder.toString();
+                    MultiFileCodeResult result = CodeParser.parseMultiFileCode(responseJson);
                     CodeFileSaver.saveMultiFileCodeResult(result, appId);
+                    saveChatTurn(appId, userMessage, responseJson);
                 })
                 .doOnError(e -> log.error("流式生成多文件代码失败",e))
                 .onErrorMap(e -> new BusinessException(ResponseCode.SYSTEM_ERROR, "流式生成多文件代码失败"));
         });
+    }
+
+    /**
+     * 生成成功后先写用户消息，再写 AI 消息。雪花 id 按插入顺序增大，和游标顺序一致。
+     */
+    private void saveChatTurn(Long appId, String userMessage, String aiMessage) {
+        chatHistoryService.saveMessage(appId, ChatMessageTypeEnum.USER, userMessage);
+        chatHistoryService.saveMessage(appId, ChatMessageTypeEnum.AI, aiMessage);
     }
 }

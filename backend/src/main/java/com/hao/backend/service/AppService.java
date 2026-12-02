@@ -10,6 +10,7 @@ import com.hao.backend.model.dto.app.AppUpdateRequest;
 import com.hao.backend.model.entity.App;
 import com.hao.backend.model.vo.AdminAppVO;
 import com.hao.backend.model.vo.AppVO;
+import com.hao.backend.model.vo.ChatHistoryCursorVO;
 import com.mybatisflex.core.service.IService;
 import org.springframework.http.codec.ServerSentEvent;
 import reactor.core.publisher.Flux;
@@ -88,6 +89,14 @@ public interface AppService extends IService<App> {
      *         成功结束发 event: done，生成过程中出错发 event: error（data 为 {"message":"..."}）
      */
     Flux<ServerSentEvent<String>> chatToGenCode(AppChatRequest request, Long userId);
+
+    /**
+     * 游标查询自己的应用对话历史。不存在返回 404，不是创建者返回 403。
+     * @param appId 应用 id
+     * @param cursor 上一页最小消息 id 的字符串。不传则从最新的一页开始
+     * @param userId 当前用户 id，必须是应用的创建者
+     */
+    ChatHistoryCursorVO listChatHistory(Long appId, String cursor, Long userId);
 
     /**
      * 部署应用：把代码生成目录复制到部署目录，由 Nginx 对外提供访问。

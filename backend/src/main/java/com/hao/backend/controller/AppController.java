@@ -10,6 +10,7 @@ import com.hao.backend.model.dto.app.AppQueryRequest;
 import com.hao.backend.model.dto.app.AppUpdateRequest;
 import com.hao.backend.model.vo.AdminAppVO;
 import com.hao.backend.model.vo.AppVO;
+import com.hao.backend.model.vo.ChatHistoryCursorVO;
 import com.hao.backend.service.AppService;
 import com.hao.backend.service.AuthService;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -26,6 +27,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Flux;
 
@@ -100,6 +102,16 @@ public class AppController {
     @PostMapping("/deploy/{id}")
     public BaseResponse<String> deployApp(@Parameter(schema = @Schema(type = "string")) @PathVariable Long id) {
         return BaseResponse.success(appService.deployApp(id, authService.getCurrentUser().getId()));
+    }
+
+    /**
+     * 游标查询自己的应用对话历史。不传 cursor 取最新 15 条，传入则取更早的 15 条。
+     */
+    @GetMapping("/{id}/chat/history")
+    public BaseResponse<ChatHistoryCursorVO> listChatHistory(
+            @Parameter(schema = @Schema(type = "string")) @PathVariable Long id,
+            @Parameter(schema = @Schema(type = "string")) @RequestParam(required = false) String cursor) {
+        return BaseResponse.success(appService.listChatHistory(id, cursor, authService.getCurrentUser().getId()));
     }
 
     /**

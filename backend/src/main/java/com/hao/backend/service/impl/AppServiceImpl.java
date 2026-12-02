@@ -21,7 +21,9 @@ import com.hao.backend.model.entity.User;
 import com.hao.backend.model.enums.CodeGenTypeEnum;
 import com.hao.backend.model.vo.AdminAppVO;
 import com.hao.backend.model.vo.AppVO;
+import com.hao.backend.model.vo.ChatHistoryCursorVO;
 import com.hao.backend.service.AppService;
+import com.hao.backend.service.ChatHistoryService;
 import com.hao.backend.service.UserService;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryMethods;
@@ -58,6 +60,7 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
 
     private final UserService userService;
     private final AICodeGenFacade aiCodeGenFacade;
+    private final ChatHistoryService chatHistoryService;
     private final JsonMapper jsonMapper;
 
     /** 部署后的访问地址前缀，对应 Nginx 的 /deploy/ 路径，以 / 结尾 */
@@ -266,6 +269,29 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
     }
 
     private record SseChunk(String v) {
+    }
+
+    @Override
+    public ChatHistoryCursorVO listChatHistory(Long appId, String cursor, Long userId) {
+        ThrowUtil.throwIf(userId == null, ResponseCode.UNAUTHORIZED);
+        App app = getExistingApp(appId);
+        ThrowUtil.throwIf(!app.getUserId().equals(userId), ResponseCode.FORBIDDEN, "无权访问该应用");
+        return chatHistoryService.listByCursor(app.getId(), parseCursor(cursor));
+    }
+
+    /**
+     * 游标是雪花 id 的十进制字符串。空白表示首页。
+     */
+    private Long parseCursor(String cursor) {
+        String text = StringUtils.trimToNull(cursor);
+        if (text == null) {
+            return null;
+        }
+        try {
+            return Long.valueOf(text);
+        } catch (NumberFormatException e) {
+            throw new BusinessException(ResponseCode.PARAMS_ERROR, "游标不正确");
+        }
     }
 
     @Override
