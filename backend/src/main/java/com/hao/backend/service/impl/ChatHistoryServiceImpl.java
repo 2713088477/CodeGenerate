@@ -66,4 +66,10 @@ public class ChatHistoryServiceImpl extends ServiceImpl<ChatHistoryMapper, ChatH
         result.setNextCursor(nextCursor);
         return result;
     }
+
+    @Override
+    public void removeByAppId(Long appId) {
+        ThrowUtil.throwIf(appId == null, ResponseCode.PARAMS_ERROR, "应用id不能为空");
+        remove(QueryWrapper.create().eq(ChatHistory::getAppId, appId));
+    }
 }

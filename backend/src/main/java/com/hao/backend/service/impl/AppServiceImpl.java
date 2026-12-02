@@ -38,6 +38,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -188,19 +189,25 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void deleteMyApp(Long id, Long userId) {
         App app = getExistingApp(id);
         // 只能删自己的应用
         ThrowUtil.throwIf(!app.getUserId().equals(userId), ResponseCode.FORBIDDEN, "无权删除该应用");
-        boolean removed = removeById(id);
-        ThrowUtil.throwIf(!removed, ResponseCode.INTERNAL_SERVER_ERROR, "删除应用失败");
+        removeAppWithHistory(id);
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void adminDeleteApp(Long id) {
         getExistingApp(id);
+        removeAppWithHistory(id);
+    }
+
+    private void removeAppWithHistory(Long id) {
         boolean removed = removeById(id);
         ThrowUtil.throwIf(!removed, ResponseCode.INTERNAL_SERVER_ERROR, "删除应用失败");
+        chatHistoryService.removeByAppId(id);
     }
 
     /**

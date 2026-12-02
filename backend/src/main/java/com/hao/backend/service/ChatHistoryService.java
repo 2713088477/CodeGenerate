@@ -27,4 +27,10 @@ public interface ChatHistoryService extends IService<ChatHistory> {
      * @param cursor 上一页最小的消息 id，首页传 null
      */
     ChatHistoryCursorVO listByCursor(Long appId, Long cursor);
+
+    /**
+     * 删除应用下的全部对话历史（逻辑删除）。应用没有任何消息时不报错。
+     * @param appId 应用 id
+     */
+    void removeByAppId(Long appId);
 }
