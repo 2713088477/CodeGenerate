@@ -144,6 +144,24 @@ export type BaseResponseAppVo = {
     data?: AppVo;
 };
 
+export type BaseResponseChatHistoryCursorVo = {
+    code?: number;
+    message?: string;
+    data?: ChatHistoryCursorVo;
+};
+
+export type ChatHistoryCursorVo = {
+    records?: Array<ChatHistoryVo>;
+    nextCursor?: string;
+};
+
+export type ChatHistoryVo = {
+    id?: string;
+    messageType?: string;
+    content?: string;
+    createdAt?: string;
+};
+
 export type AppQueryRequest = {
     pageNum?: number;
     pageSize?: number;
@@ -480,6 +498,26 @@ export type PingResponses = {
 };
 
 export type PingResponse = PingResponses[keyof PingResponses];
+
+export type ListChatHistoryData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        cursor?: string;
+    };
+    url: '/app/{id}/chat/history';
+};
+
+export type ListChatHistoryResponses = {
+    /**
+     * OK
+     */
+    200: BaseResponseChatHistoryCursorVo;
+};
+
+export type ListChatHistoryResponse = ListChatHistoryResponses[keyof ListChatHistoryResponses];
 
 export type PageMyAppsData = {
     body?: never;

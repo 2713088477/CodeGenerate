@@ -13,7 +13,16 @@
 
     <main class="body" :data-tab="tab">
       <div class="col chat-col">
-        <ChatPanel :messages="messages" :generating="generating" @send="onSend" @stop="stop" @retry="retry" />
+        <ChatPanel
+          :messages="messages"
+          :generating="generating"
+          :has-more="hasMoreHistory"
+          :loading-more="loadingHistory"
+          @send="onSend"
+          @stop="stop"
+          @retry="retry"
+          @load-more="loadOlder"
+        />
       </div>
       <div class="col preview-col">
         <PreviewPanel
@@ -62,7 +71,19 @@ const deploying = shallowRef(false)
 const deployUrl = shallowRef('')
 const deployVisible = shallowRef(false)
 
-const { messages, generating, latestAssistant, seedRestored, send, stop, retry } = useAppChat({
+const {
+  messages,
+  generating,
+  latestAssistant,
+  hasMoreHistory,
+  loadingHistory,
+  seedRestored,
+  loadHistory,
+  loadOlder,
+  send,
+  stop,
+  retry,
+} = useAppChat({
   appId: () => appId.value,
   onDone: () => {
     hasPreview.value = true
@@ -108,8 +129,16 @@ async function init() {
   hasPreview.value = await probePreview()
   ready.value = true
 
-  if (hasPreview.value) {
-    // 对话历史没有落库,只能恢复到"提问 + 已生成"这一步
+  const count = await loadHistory().catch((error: unknown) => {
+    ElMessage.error(errorMessage(error))
+    return 0
+  })
+  if (count > 0) {
+    if (hasPreview.value) {
+      version.value++
+    }
+  } else if (hasPreview.value) {
+    // 生成过但没有历史(对话落库之前创建的应用),只能恢复到"提问 + 已生成"这一步
     seedRestored(prompt)
     version.value++
   } else if (prompt) {

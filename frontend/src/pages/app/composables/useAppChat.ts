@@ -1,6 +1,8 @@
-import { computed, onScopeDispose, ref } from 'vue'
-import { chatToGenCode } from '@/api'
-import { errorMessage } from '@/utils/response'
+import { ElMessage } from 'element-plus'
+import { computed, onScopeDispose, ref, shallowRef } from 'vue'
+import { chatToGenCode, listChatHistory } from '@/api'
+import type { ChatHistoryCursorVo, ChatHistoryVo } from '@/api'
+import { errorMessage, readData } from '@/utils/response'
 import { StreamJsonParser, type StreamJsonSnapshot } from '@/utils/streamJson'
 
 export type MessageStatus = 'connecting' | 'streaming' | 'done' | 'error' | 'stopped'
@@ -75,6 +77,19 @@ function applySnapshot(message: ChatMessage, snapshot: StreamJsonSnapshot) {
   message.descriptionDone = snapshot.closed.has('description')
 }
 
+/** 把落库的一条历史转成界面消息。AI 消息存的是模型返回的完整 JSON,复用流式解析器拆成文件和说明 */
+function fromHistory(record: ChatHistoryVo): ChatMessage {
+  if (record.messageType === 'user') {
+    return createMessage('user', record.content ?? '')
+  }
+  const message = createMessage('assistant')
+  applySnapshot(message, new StreamJsonParser().push(record.content ?? ''))
+  message.files = message.files.map((file) => ({ ...file, done: true }))
+  message.descriptionDone = true
+  message.status = 'done'
+  return message
+}
+
 /**
  * 对话生成的状态机:发送消息 -> 消费 SSE -> 把流式 JSON 拆成文件和说明。
  * 事件约定见后端 AppServiceImpl#chatToGenCode:ready -> 若干 {"v":"片段"} -> done / error。
@@ -95,6 +110,47 @@ export function useAppChat(options: { appId: () => string; onDone?: () => void }
     assistant.status = 'done'
     assistant.restored = true
     messages.value = [user, assistant]
+  }
+
+  /** 更早一页的游标,null 表示已经到头 */
+  let historyCursor: string | null = null
+  const hasMoreHistory = shallowRef(false)
+  const loadingHistory = shallowRef(false)
+
+  async function fetchHistory(cursor?: string) {
+    const page = readData<ChatHistoryCursorVo>(
+      await listChatHistory({ path: { id: options.appId() }, query: cursor ? { cursor } : {} }),
+    )
+    historyCursor = page.nextCursor ?? null
+    hasMoreHistory.value = historyCursor !== null
+    return (page.records ?? []).map(fromHistory)
+  }
+
+  /** 进入页面时取最新一页历史,返回条数 */
+  async function loadHistory() {
+    loadingHistory.value = true
+    try {
+      const list = await fetchHistory()
+      messages.value = list
+      return list.length
+    } finally {
+      loadingHistory.value = false
+    }
+  }
+
+  async function loadOlder() {
+    if (loadingHistory.value || !historyCursor) {
+      return
+    }
+    loadingHistory.value = true
+    try {
+      const list = await fetchHistory(historyCursor)
+      messages.value.unshift(...list)
+    } catch (error) {
+      ElMessage.error(errorMessage(error))
+    } finally {
+      loadingHistory.value = false
+    }
   }
 
   async function run(text: string) {
@@ -212,5 +268,17 @@ export function useAppChat(options: { appId: () => string; onDone?: () => void }
 
   onScopeDispose(stop)
 
-  return { messages, generating, latestAssistant, seedRestored, send, stop, retry }
+  return {
+    messages,
+    generating,
+    latestAssistant,
+    hasMoreHistory,
+    loadingHistory,
+    seedRestored,
+    loadHistory,
+    loadOlder,
+    send,
+    stop,
+    retry,
+  }
 }

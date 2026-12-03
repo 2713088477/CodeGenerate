@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, ServerSentEventsResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddAppData, AddAppResponses, AdminDeleteAppData, AdminDeleteAppResponses, AdminUpdateAppData, AdminUpdateAppResponses, ChatToGenCodeData, ChatToGenCodeResponse, ChatToGenCodeResponses, CreateData, CreateResponses, DeleteData, DeleteMyAppData, DeleteMyAppResponses, DeleteResponses, DeployAppData, DeployAppResponses, GetMyAppData, GetMyAppResponses, LoginData, LoginResponses, LogoutData, LogoutResponses, PageAllAppsData, PageAllAppsResponses, PageData, PageMyAppsData, PageMyAppsResponses, PageResponses, PingData, PingResponses, RegisterData, RegisterResponses, UpdateData, UpdateMyAppData, UpdateMyAppResponses, UpdateResponses } from './types.gen';
+import type { AddAppData, AddAppResponses, AdminDeleteAppData, AdminDeleteAppResponses, AdminUpdateAppData, AdminUpdateAppResponses, ChatToGenCodeData, ChatToGenCodeResponse, ChatToGenCodeResponses, CreateData, CreateResponses, DeleteData, DeleteMyAppData, DeleteMyAppResponses, DeleteResponses, DeployAppData, DeployAppResponses, GetMyAppData, GetMyAppResponses, ListChatHistoryData, ListChatHistoryResponses, LoginData, LoginResponses, LogoutData, LogoutResponses, PageAllAppsData, PageAllAppsResponses, PageData, PageMyAppsData, PageMyAppsResponses, PageResponses, PingData, PingResponses, RegisterData, RegisterResponses, UpdateData, UpdateMyAppData, UpdateMyAppResponses, UpdateResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -106,6 +106,8 @@ export const addApp = <ThrowOnError extends boolean = false>(options: Options<Ad
 export const page = <ThrowOnError extends boolean = false>(options: Options<PageData, ThrowOnError>): RequestResult<PageResponses, unknown, ThrowOnError> => (options.client ?? client).get<PageResponses, unknown, ThrowOnError>({ url: '/user/page', ...options });
 
 export const ping = <ThrowOnError extends boolean = false>(options?: Options<PingData, ThrowOnError>): RequestResult<PingResponses, unknown, ThrowOnError> => (options?.client ?? client).get<PingResponses, unknown, ThrowOnError>({ url: '/heathy', ...options });
+
+export const listChatHistory = <ThrowOnError extends boolean = false>(options: Options<ListChatHistoryData, ThrowOnError>): RequestResult<ListChatHistoryResponses, unknown, ThrowOnError> => (options.client ?? client).get<ListChatHistoryResponses, unknown, ThrowOnError>({ url: '/app/{id}/chat/history', ...options });
 
 export const pageMyApps = <ThrowOnError extends boolean = false>(options: Options<PageMyAppsData, ThrowOnError>): RequestResult<PageMyAppsResponses, unknown, ThrowOnError> => (options.client ?? client).get<PageMyAppsResponses, unknown, ThrowOnError>({ url: '/app/my/page', ...options });
 

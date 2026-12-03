@@ -2,6 +2,11 @@
   <section class="chat-panel" aria-label="对话">
     <div ref="scroller" class="messages" @scroll.passive="onScroll">
       <div class="messages-inner">
+        <p v-if="loadingMore" class="history-tip" role="status">
+          <span class="spinner" aria-hidden="true" />
+          {{ messages.length > 0 ? '加载更早的消息…' : '加载对话记录…' }}
+        </p>
+        <p v-else-if="reachedStart" class="history-tip">没有更早的消息了</p>
         <template v-for="message in messages" :key="message.id">
           <div v-if="message.role === 'user'" class="user-row">
             <p class="user-bubble">{{ message.content }}</p>
@@ -40,16 +45,26 @@ import ChatInput from './ChatInput.vue'
 const props = defineProps<{
   messages: ChatMessage[]
   generating: boolean
+  /** 还有更早的历史可以加载 */
+  hasMore: boolean
+  loadingMore: boolean
 }>()
 
 const emit = defineEmits<{
   send: [text: string]
   stop: []
   retry: []
+  loadMore: []
 }>()
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
 const stickToBottom = shallowRef(true)
+/** 至少往上翻过一页,翻到头时才提示"没有更早的消息了",避免新对话也显示 */
+const pagedOnce = shallowRef(false)
+const reachedStart = computed(() => pagedOnce.value && !props.hasMore && props.messages.length > 0)
+
+/** 往前插入历史前的滚动位置,插入后据此补偿,让视口停在原来看的那条消息上 */
+let anchor: { height: number; top: number } | null = null
 
 const lastId = computed(() => props.messages[props.messages.length - 1]?.id)
 
@@ -73,8 +88,47 @@ function onScroll() {
   const el = scroller.value
   if (el) {
     stickToBottom.value = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+    if (el.scrollTop < 60) {
+      requestOlder()
+    }
   }
 }
+
+function requestOlder() {
+  if (props.hasMore && !props.loadingMore) {
+    pagedOnce.value = true
+    emit('loadMore')
+  }
+}
+
+// 第一页撑不满面板时没有滚动条,也就触发不了 scroll,直接接着取。面板隐藏(移动端切到预览)时高度为 0,不处理
+function fillIfShort() {
+  const el = scroller.value
+  if (el && el.clientHeight > 0 && el.scrollHeight <= el.clientHeight) {
+    requestOlder()
+  }
+}
+
+// 默认在 DOM 更新前回调:开始加载时记下插入前的位置,加载结束等 DOM 更新后再补偿
+watch(
+  () => props.loadingMore,
+  async (loading) => {
+    const el = scroller.value
+    if (!el) {
+      return
+    }
+    if (loading) {
+      anchor = props.messages.length > 0 ? { height: el.scrollHeight, top: el.scrollTop } : null
+      return
+    }
+    await nextTick()
+    if (anchor) {
+      el.scrollTop = anchor.top + el.scrollHeight - anchor.height
+      anchor = null
+    }
+    fillIfShort()
+  },
+)
 
 // 用户自己发了新消息时,不管之前滚到哪里都回到底部
 watch(lastId, () => {
@@ -139,6 +193,37 @@ function isLastFailed(message: ChatMessage) {
     0 6px 16px rgba(124, 58, 237, 0.25);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.history-tip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+
+.spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--yy-line-strong);
+  border-top-color: var(--yy-violet);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
 }
 
 .jump {
