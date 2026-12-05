@@ -11,7 +11,7 @@
 
 <script setup lang="ts">
 import { ElContainer, ElHeader, ElMain } from 'element-plus'
-import AppHeader from '@/components/AppHeader.vue'
+import AppHeader from './components/AppHeader.vue'
 </script>
 
 <style scoped>

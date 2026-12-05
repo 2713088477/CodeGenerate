@@ -50,11 +50,3 @@ export function useMyApps() {
 
   return { apps, loading, loaded, pager, loadApps, changePage, reset }
 }
-
-/** 2026-11-14T16:15:00 -> 2026-11-14 16:15 */
-export function formatTime(value?: string) {
-  if (!value) {
-    return ''
-  }
-  return value.replace('T', ' ').slice(0, 16)
-}

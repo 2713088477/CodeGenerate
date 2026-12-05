@@ -38,10 +38,10 @@
             <template #default="{ row }">{{ roleText(row.role) }}</template>
           </el-table-column>
           <el-table-column prop="createdAt" label="创建时间" min-width="180" sortable="custom">
-            <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
+            <template #default="{ row }">{{ formatTime(row.createdAt, true) }}</template>
           </el-table-column>
           <el-table-column prop="updatedAt" label="更新时间" min-width="180" sortable="custom">
-            <template #default="{ row }">{{ formatTime(row.updatedAt) }}</template>
+            <template #default="{ row }">{{ formatTime(row.updatedAt, true) }}</template>
           </el-table-column>
           <el-table-column fixed="right" label="操作" width="140">
             <template #default="{ row }">
@@ -153,6 +153,7 @@ import type {
   PageResultAdminUserVo,
   UserQueryRequest,
 } from '@/api'
+import { formatTime } from '@/utils/format'
 import { ensureSuccess, errorMessage, readData } from '@/utils/response'
 import type { FormInstance, FormItemRule, FormRules, TableInstance } from 'element-plus'
 import {
@@ -350,13 +351,6 @@ function onSortChange(payload: { prop: string | null; order: 'ascending' | 'desc
 
 function roleText(value?: string) {
   return roleOptions.find((item) => item.value === value)?.label || value || ''
-}
-
-function formatTime(value?: string) {
-  if (!value) {
-    return ''
-  }
-  return value.replace('T', ' ').slice(0, 19)
 }
 
 function avatarText(row: AdminUserVo) {

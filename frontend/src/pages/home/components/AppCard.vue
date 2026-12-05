@@ -31,7 +31,7 @@ import { Clock } from '@element-plus/icons-vue'
 import { ElIcon } from 'element-plus'
 import { computed, shallowRef, watch } from 'vue'
 import type { AppVo } from '@/api'
-import { formatTime } from '../composables/useMyApps'
+import { formatTime } from '@/utils/format'
 
 const COVER_GRADIENTS = [
   ['#5b6cf5', '#8b5cf6'],
