@@ -3,7 +3,9 @@ package com.hao.backend.ai;
 import com.hao.backend.ai.model.HtmlCodeResult;
 import com.hao.backend.ai.model.MultiFileCodeResult;
 
+import dev.langchain4j.service.MemoryId;
 import dev.langchain4j.service.SystemMessage;
+import dev.langchain4j.service.UserMessage;
 import reactor.core.publisher.Flux;
 
 /**
@@ -16,33 +18,37 @@ public interface AICodeGenService {
 
     /**
      * 生成单html代码
+     * @param appId 应用Id作为memoryId
      * @param userMessage 用户消息
      * @return 生成的代码结果
      */
     @SystemMessage(fromResource = "prompt/codegen-html-system-prompt.txt")
-    HtmlCodeResult generateHtmlCode(String userMessage);
+    HtmlCodeResult generateHtmlCode(@MemoryId Long appId,@UserMessage String userMessage);
 
     /**
      * 生成多文件代码
+     * @param appId 应用Id作为memoryId
      * @param userMessage 用户消息
      * @return 生成的代码结果
      */
     @SystemMessage(fromResource = "prompt/codegen-multi-file-system-prompt.txt")
-    MultiFileCodeResult generateMultiFileCode(String userMessage);
+    MultiFileCodeResult generateMultiFileCode(@MemoryId Long appId,@UserMessage String userMessage);
 
     /**
      * 生成单html代码(流式)。返回的是 JSON 文本片段，拼接完整后可解析为 {@link HtmlCodeResult}
+     * @param appId 应用Id作为memoryId
      * @param userMessage 用户消息
      * @return 流式返回的结果
      */
     @SystemMessage(fromResource = "prompt/codegen-html-system-prompt.txt")
-    Flux<String> generateHtmlCodeStream(String userMessage);
+    Flux<String> generateHtmlCodeStream(@MemoryId Long appId,@UserMessage String userMessage);
 
     /**
      * 生成多文件代码(流式)。返回的是 JSON 文本片段，拼接完整后可解析为 {@link MultiFileCodeResult}
+     * @param appId 应用Id作为memoryId
      * @param userMessage 用户消息
      * @return 流式返回的结果
      */
     @SystemMessage(fromResource = "prompt/codegen-multi-file-system-prompt.txt")
-    Flux<String> generateMultiFileCodeStream(String userMessage);
+    Flux<String> generateMultiFileCodeStream(@MemoryId Long appId,@UserMessage String userMessage);
 }

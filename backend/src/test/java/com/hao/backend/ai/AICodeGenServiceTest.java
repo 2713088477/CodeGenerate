@@ -13,16 +13,6 @@ class AICodeGenServiceTest {
     @Resource
     AICodeGenService codeGenService;
 
-    @Test
-    void generateHtmlCode() {
-        System.out.println(codeGenService.generateHtmlCode("生成一个简单的登录页面，不超过50行代码"));
-    }
-
-    @Test
-    void generateMultiFileCode() {
-        MultiFileCodeResult result = codeGenService.generateMultiFileCode("生成一个的博客网站。更可能的代码简单");
-        System.out.println(result);
-    }
 
 
 }

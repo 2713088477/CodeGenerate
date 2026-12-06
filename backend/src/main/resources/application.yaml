@@ -6,6 +6,11 @@ spring:
     username: root
     password: 1234 # 修改为你的密码
     driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis: # 如有username和password，则需要配置
+      host: localhost # 修改为你的Redis URL
+      port: 6379
+      database: 0 # 默认数据库
   profiles:
     active: local #开发过程中在local中配置私钥文件，不上传到仓库
 server:

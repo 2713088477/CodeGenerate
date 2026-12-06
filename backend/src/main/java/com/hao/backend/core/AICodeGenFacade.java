@@ -65,19 +65,19 @@ public class AICodeGenFacade {
 
 
     private Path generateAndSaveHtmlCode(String userMessage, Long appId) {
-        HtmlCodeResult result = aiCodeGenService.generateHtmlCode(userMessage);
+        HtmlCodeResult result = aiCodeGenService.generateHtmlCode(appId, userMessage);
         return CodeFileSaver.saveHtmlCodeResult(result, appId);
     }
 
     private Path generateAndSaveMultiFileCode(String userMessage, Long appId) {
-        MultiFileCodeResult result = aiCodeGenService.generateMultiFileCode(userMessage);
+        MultiFileCodeResult result = aiCodeGenService.generateMultiFileCode(appId, userMessage);
         return CodeFileSaver.saveMultiFileCodeResult(result, appId);
     }
 
     private Flux<String> generateAndSaveHtmlCodeStream(String userMessage, Long appId) {
         return Flux.defer(()->{
             StringBuilder builder = new StringBuilder();
-            return aiCodeGenService.generateHtmlCodeStream(userMessage)
+            return aiCodeGenService.generateHtmlCodeStream(appId, userMessage)
                 .doOnNext(builder::append)
                 .doOnComplete(()->{
                     String responseJson = builder.toString();
@@ -93,7 +93,7 @@ public class AICodeGenFacade {
     private Flux<String> generateAndSaveMultiFileCodeStream(String userMessage, Long appId) {
         return Flux.defer(()->{
             StringBuilder builder = new StringBuilder();
-            return aiCodeGenService.generateMultiFileCodeStream(userMessage)
+            return aiCodeGenService.generateMultiFileCodeStream(appId, userMessage)
                 .doOnNext(builder::append)
                 .doOnComplete(()->{
                     String responseJson = builder.toString();

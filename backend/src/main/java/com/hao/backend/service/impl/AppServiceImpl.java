@@ -1,5 +1,6 @@
 package com.hao.backend.service.impl;
 
+import com.hao.backend.ai.RedisChatMemoryStore;
 import com.hao.backend.common.BusinessException;
 import com.hao.backend.core.AICodeGenFacade;
 import com.hao.backend.core.CodeDeployer;
@@ -33,6 +34,7 @@ import com.mybatisflex.core.util.LambdaGetter;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 import org.apache.commons.lang3.RandomStringUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -63,6 +65,7 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
     private final AICodeGenFacade aiCodeGenFacade;
     private final ChatHistoryService chatHistoryService;
     private final JsonMapper jsonMapper;
+    private final RedisChatMemoryStore redisChatMemoryStore;
 
     /** 部署后的访问地址前缀，对应 Nginx 的 /deploy/ 路径，以 / 结尾 */
     @Value("${app.deploy-url-prefix:http://localhost/deploy/}")
@@ -194,20 +197,22 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         App app = getExistingApp(id);
         // 只能删自己的应用
         ThrowUtil.throwIf(!app.getUserId().equals(userId), ResponseCode.FORBIDDEN, "无权删除该应用");
-        removeAppWithHistory(id);
+        //同时删除这个应用的聊天记录和记忆
+        removeAppWithMemory(id);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void adminDeleteApp(Long id) {
         getExistingApp(id);
-        removeAppWithHistory(id);
+        removeAppWithMemory(id);
     }
 
-    private void removeAppWithHistory(Long id) {
+    private void removeAppWithMemory(Long id) {
         boolean removed = removeById(id);
         ThrowUtil.throwIf(!removed, ResponseCode.INTERNAL_SERVER_ERROR, "删除应用失败");
         chatHistoryService.removeByAppId(id);
+        redisChatMemoryStore.deleteMessages(id);
     }
 
     /**
