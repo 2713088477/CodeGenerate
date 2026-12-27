@@ -1,5 +1,6 @@
 package com.hao.backend.controller;
 
+import com.hao.backend.annotation.AuthCheck;
 import com.hao.backend.common.BaseResponse;
 import com.hao.backend.common.PageResult;
 import com.hao.backend.model.dto.app.AdminAppQueryRequest;
@@ -8,6 +9,7 @@ import com.hao.backend.model.dto.app.AppChatRequest;
 import com.hao.backend.model.dto.app.AppCreateRequest;
 import com.hao.backend.model.dto.app.AppQueryRequest;
 import com.hao.backend.model.dto.app.AppUpdateRequest;
+import com.hao.backend.model.enums.UserRole;
 import com.hao.backend.model.vo.AdminAppVO;
 import com.hao.backend.model.vo.AppVO;
 import com.hao.backend.model.vo.ChatHistoryCursorVO;
@@ -19,7 +21,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -39,6 +40,7 @@ import reactor.core.publisher.Flux;
 @RestController
 @RequestMapping("/app")
 @RequiredArgsConstructor
+@AuthCheck
 public class AppController {
 
     private final AppService appService;
@@ -61,7 +63,7 @@ public class AppController {
     }
 
     @GetMapping("/admin/page")
-    @PreAuthorize("hasRole('ADMIN')")
+    @AuthCheck(mustRole = UserRole.ADMIN)
     public BaseResponse<PageResult<AdminAppVO>> pageAllApps(@Valid AdminAppQueryRequest query) {
         return BaseResponse.success(appService.pageAllApps(query));
     }
@@ -75,7 +77,7 @@ public class AppController {
     }
 
     @PutMapping("/admin/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @AuthCheck(mustRole = UserRole.ADMIN)
     public BaseResponse<Void> adminUpdateApp(
             @Parameter(schema = @Schema(type = "string")) @PathVariable Long id,
             @RequestBody @Valid AdminAppUpdateRequest request) {
@@ -90,7 +92,7 @@ public class AppController {
     }
 
     @DeleteMapping("/admin/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @AuthCheck(mustRole = UserRole.ADMIN)
     public BaseResponse<Void> adminDeleteApp(@Parameter(schema = @Schema(type = "string")) @PathVariable Long id) {
         appService.adminDeleteApp(id);
         return BaseResponse.success();

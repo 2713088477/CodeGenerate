@@ -1,0 +1,3 @@
+app:
+  auth:
+    cookie-secure: true # 生产环境通过 HTTPS 使用 Secure Cookie

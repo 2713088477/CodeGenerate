@@ -12,19 +12,25 @@ spring:
       port: 6379
       database: 0 # 默认数据库
   profiles:
-    active: local #开发过程中在local中配置私钥文件，不上传到仓库
+    active: local # 开发过程中在 local 中配置私钥文件，不上传到仓库
 server:
   port: 8123
   servlet:
     context-path: /api
 app:
   deploy-url-prefix: http://localhost/deploy/ # 部署后的访问地址前缀，对应 Nginx 的 /deploy/，以 / 结尾
+  auth:
+    cookie-name: CODE_GEN_TOKEN
+    token-ttl: 7d # 登录态在 Redis 和 Cookie 中的有效期
+    cookie-secure: false # 本地 HTTP 开发为 false，线上 HTTPS 可改为 true
+    cookie-same-site: Lax
+    redis-key-prefix: "codeGen:auth:token:" # Redis 中登录态 key 的前缀
 langchain4j:
   open-ai:
     chat-model:
       base-url: https://api.deepseek.com
       api-key: ${API_KEY} # 修改为你的api_key
-      model-name: deepseek-flash # 实际模型: DeepSeek-V4.1-Flash-1017 参考: https://api-docs.deepseek.com/zh-cn/quick_start/pricing
+      model-name: deepseek-flash # 实际模型参考: https://api-docs.deepseek.com/zh-cn/quick_start/pricing
       max-tokens: 30000
       response-format: json_object # 严格按照json格式输出，参考: https://api-docs.deepseek.com/zh-cn/guides/json_mode
       max-retries: 2 # 最多重试2次
@@ -37,7 +43,7 @@ langchain4j:
     streaming-chat-model:
       base-url: https://api.deepseek.com
       api-key: ${API_KEY} # 修改为你的api_key
-      model-name: deepseek-flash # 实际模型: DeepSeek-V4.1-Flash-1017 参考: https://api-docs.deepseek.com/zh-cn/quick_start/pricing
+      model-name: deepseek-flash # 实际模型参考: https://api-docs.deepseek.com/zh-cn/quick_start/pricing
       max-tokens: 30000
       response-format: json_object # 流式也用json模式。LangChain4j流式不支持返回POJO，所以流结束后由Facade自己解析JSON
       timeout: 300s # 默认60秒，生成长代码会超时

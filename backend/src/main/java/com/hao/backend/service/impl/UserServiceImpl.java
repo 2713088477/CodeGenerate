@@ -2,6 +2,7 @@ package com.hao.backend.service.impl;
 
 import com.hao.backend.common.BusinessException;
 import com.hao.backend.common.PageResult;
+import com.hao.backend.common.PasswordUtil;
 import com.hao.backend.common.ResponseCode;
 import com.hao.backend.mapper.UserMapper;
 import com.hao.backend.model.dto.user.AdminUserCreateRequest;
@@ -18,7 +19,6 @@ import com.mybatisflex.core.util.LambdaGetter;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
@@ -30,12 +30,6 @@ import java.util.Map;
  */
 @Service
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements UserService {
-
-    private final PasswordEncoder passwordEncoder;
-
-    public UserServiceImpl(PasswordEncoder passwordEncoder) {
-        this.passwordEncoder = passwordEncoder;
-    }
 
     private static final Map<String, LambdaGetter<User>> SORT_FIELDS = Map.of(
             "id", User::getId,
@@ -80,7 +74,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
         User user = new User();
         user.setUserAccount(userAccount);
-        user.setUserPassword(passwordEncoder.encode(request.getUserPassword()));
+        user.setUserPassword(PasswordUtil.encode(request.getUserPassword()));
         user.setUsername(StringUtils.trimToNull(request.getUsername()));
         user.setAvatar(StringUtils.trimToNull(request.getAvatar()));
         user.setBio(StringUtils.trimToNull(request.getBio()));
@@ -122,7 +116,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             return AdminUserVO.from(user);
         }
 
-        String encodedPassword = password == null ? null : passwordEncoder.encode(password);
+        String encodedPassword = password == null ? null : PasswordUtil.encode(password);
         UpdateChain.of(User.class)
                 .set(User::getUsername, StringUtils.trimToNull(request.getUsername()), changeUsername)
                 .set(User::getAvatar, StringUtils.trimToNull(request.getAvatar()), changeAvatar)
